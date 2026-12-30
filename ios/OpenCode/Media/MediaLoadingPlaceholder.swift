@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Where a tile was when it came near the screen. A message's tiles are all mounted at once, however far they reach.
-enum MediaTilePlace: Equatable {
+nonisolated enum MediaTilePlace: Equatable {
   case away, near, inView
 }
 

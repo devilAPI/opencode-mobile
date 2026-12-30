@@ -231,6 +231,7 @@ struct HomeView: View {
   }
 
   private var homeLifecycle: some View {
+    homeLifecycleObservers(
     homeLayout
     // The drawer's insets never include the keyboard: its bottom inset pads
     // New Session and Settings, which raised them with the keyboard (and,
@@ -263,6 +264,13 @@ struct HomeView: View {
         shortcutMotion.drawerDidHide()
       }
     }
+    )
+  }
+
+  /// Sidebar, search, server and shortcut observers: their own chain, so
+  /// neither it nor the presentation chain above outgrows the type-checker.
+  private func homeLifecycleObservers(_ base: some View) -> some View {
+    base
     .onChange(of: store.isSidebarShown) { _, shown in
       if !shown {
         endSearch()

@@ -80,10 +80,14 @@ nonisolated extension OpenCodeClient {
     let isServerRead = webURL == nil && (requestURL.path.hasPrefix("/api/fs/read/") || isMachineRead) && initial.matchesOrigin(of: requestURL)
     let contact = server.persistenceID
     @Dependency(\.openCodeTransport) var transport
+    let label: String = isServerRead
+      ? (isMachineRead ? "GET " + OpenCodeServer.machineFileReadPath : "GET /api/fs/read") : "GET image"
+    let reachable: (@Sendable () async -> Void)? =
+      isServerRead ? { @Sendable in await ServerContact.shared.next(from: contact) } : nil
     let data = try? await NetworkRetry.run(
       idempotency: .idempotent,
-      label: isServerRead ? (isMachineRead ? "GET " + OpenCodeServer.machineFileReadPath : "GET /api/fs/read") : "GET image",
-      reachable: isServerRead ? { @Sendable in await ServerContact.shared.next(from: contact) } : nil,
+      label: label,
+      reachable: reachable,
       operation: { _ throws(OpenCodeClientError) in
         let route: (epoch: ServerLinkEpoch, target: OpenCodeServer, sentAt: ContinuousClock.Instant)?
         var attemptRequest: URLRequest

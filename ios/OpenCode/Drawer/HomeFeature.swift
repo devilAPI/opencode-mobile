@@ -546,7 +546,7 @@ struct HomeFeature {
       }
       if let refresh = topDetail?.refresh {
         return [.open, .resume, .reconnect].contains(refresh.reason)
-          || refresh.followup.map([.open, .resume, .reconnect].contains) == true
+          || refresh.followup.map { [.open, .resume, .reconnect].contains($0) } == true
       }
       return false
     }
