@@ -82,13 +82,20 @@ nonisolated extension OpenCodeClient {
     @Dependency(\.openCodeTransport) var transport
     let label: String = isServerRead
       ? (isMachineRead ? "GET " + OpenCodeServer.machineFileReadPath : "GET /api/fs/read") : "GET image"
-    let reachable: (@Sendable () async -> Void)? =
-      isServerRead ? { @Sendable in await ServerContact.shared.next(from: contact) } : nil
-    let data = try? await NetworkRetry.run(
+    // A closure literal in a ternary branch crashes the Xcode 26.6 solver.
+    let reachable: (@Sendable () async -> Void)?
+    if isServerRead {
+      reachable = { @Sendable in await ServerContact.shared.next(from: contact) }
+    } else {
+      reachable = nil
+    }
+    // The explicit type keeps the solver from inferring Value through the
+    // large typed-throws operation.
+    let data: Data? = try? await NetworkRetry.run(
       idempotency: .idempotent,
       label: label,
       reachable: reachable,
-      operation: { _ throws(OpenCodeClientError) in
+      operation: { (_: Int) throws(OpenCodeClientError) in
         let route: (epoch: ServerLinkEpoch, target: OpenCodeServer, sentAt: ContinuousClock.Instant)?
         var attemptRequest: URLRequest
         if isServerRead {

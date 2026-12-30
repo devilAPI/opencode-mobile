@@ -231,7 +231,10 @@ struct HomeView: View {
   }
 
   private var homeLifecycle: some View {
-    homeLifecycleObservers(
+    homeLifecycleShortcuts(homeLifecycleDrawerObservers(homeLifecyclePresentation))
+  }
+
+  private var homeLifecyclePresentation: some View {
     homeLayout
     // The drawer's insets never include the keyboard: its bottom inset pads
     // New Session and Settings, which raised them with the keyboard (and,
@@ -249,6 +252,12 @@ struct HomeView: View {
       store.send(.task)
       store.send(.notificationSettingsRequested)
     }
+  }
+
+  /// Drawer visit, visibility, sidebar and settings observers: their own
+  /// chain, so neither it nor the presentation chain outgrows the checker.
+  private func homeLifecycleDrawerObservers(_ base: some View) -> some View {
+    base
     // Search belongs to one visit to the drawer on one server.
     .onChange(of: isSessionDrawerPresented) { _, open in
       if !open {
@@ -264,13 +273,6 @@ struct HomeView: View {
         shortcutMotion.drawerDidHide()
       }
     }
-    )
-  }
-
-  /// Sidebar, search, server and shortcut observers: their own chain, so
-  /// neither it nor the presentation chain above outgrows the type-checker.
-  private func homeLifecycleObservers(_ base: some View) -> some View {
-    base
     .onChange(of: store.isSidebarShown) { _, shown in
       if !shown {
         endSearch()
@@ -299,6 +301,12 @@ struct HomeView: View {
       setSessionDrawerPresented(open)
     }
 #endif
+  }
+
+  /// Tuning context, voice publication, traces, feedback and shortcuts:
+  /// their own chain, for the type-checker's budget.
+  private func homeLifecycleShortcuts(_ base: some View) -> some View {
+    base
     // The tuning panel lists what's on screen.
     .tuningContext(tuningContext)
     .task(id: "\(store.server.persistenceID)|\(isVoiceAvailable)") {

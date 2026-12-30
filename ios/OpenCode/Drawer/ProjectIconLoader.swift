@@ -351,13 +351,18 @@ actor ProjectIconLoader: CoalescedLoaderActor {
     }
 #endif
     let contact = server.persistenceID
-    let reachable: (@Sendable () async -> Void)? =
-      isServerRoute ? { @Sendable in await ServerContact.shared.next(from: contact) } : nil
-    return try await NetworkRetry.run(
+    // A closure literal in a ternary branch crashes the Xcode 26.6 solver.
+    let reachable: (@Sendable () async -> Void)?
+    if isServerRoute {
+      reachable = { @Sendable in await ServerContact.shared.next(from: contact) }
+    } else {
+      reachable = nil
+    }
+    let fetched: (Data, URLResponse) = try await NetworkRetry.run(
       idempotency: .idempotent,
       label: "GET project icon",
       reachable: reachable
-    ) { _ throws(OpenCodeClientError) in
+    ) { (_: Int) throws(OpenCodeClientError) in
       do {
         // Both server and external icon fetches use LinkPreviewTransport.fetch,
         // which refuses HTTP redirects (so auth headers never follow a redirect)
@@ -389,6 +394,7 @@ actor ProjectIconLoader: CoalescedLoaderActor {
           ?? OpenCodeClientError(message: OpenCodeClientError.unreachableMessage)
       }
     }
+    return fetched
   }
 }
 
