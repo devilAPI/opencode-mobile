@@ -111,7 +111,10 @@ extension SessionView {
     }
     .photosPicker(
       isPresented: $showsAllPhotos,
-      selection: Binding(get: { allPhotosSelection }, set: receiveAllPhotos),
+      // A bare method reference as `set:` crashes Xcode 26.6's IRGen while
+      // emitting the reabstraction thunk (SmallVector size overflow,
+      // swiftlang/swift#82491); a closure literal compiles fine.
+      selection: Binding(get: { allPhotosSelection }, set: { receiveAllPhotos($0) }),
       maxSelectionCount: AttachmentPickerButton.maxPhotoSelection,
       selectionBehavior: .ordered,
       matching: store.supportsFileUploads ? .any(of: [.images, .videos]) : .images,
