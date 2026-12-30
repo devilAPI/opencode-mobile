@@ -164,7 +164,10 @@ nonisolated struct ComposerAutocompleteState: Equatable, Sendable {
 }
 
 @CasePathable
-nonisolated enum ComposerAutocompleteAction: Equatable, Sendable {
+// MainActor like every other action enum in the target: Xcode 26.6 gives
+// the @CasePathable macro expansion the default isolation, which cannot
+// satisfy a nonisolated type.
+enum ComposerAutocompleteAction: Equatable, Sendable {
   case catalogLoaded(
     directoryKey: String,
     skills: [OpenCodeAutocompleteSkill],
