@@ -81,6 +81,11 @@ jobs:
         working-directory: ios
         run: ./scripts/ensure-project.sh generate
 
+      - name: Install the Metal Toolchain
+        # Xcode 26 split the Metal compiler into a downloadable component the
+        # runner image does not ship; DotScope's shaders cannot compile without it.
+        run: xcodebuild -downloadComponent MetalToolchain
+
       - name: Build the unsigned app
         working-directory: ios
         run: |
